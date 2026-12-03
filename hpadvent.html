@@ -120,6 +120,7 @@
         border-radius: 4px;
         box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
         transition: all 0.25s ease;
+        -webkit-tap-highlight-color: transparent;
       }
 
       .toggle-btn:hover {
@@ -174,6 +175,7 @@
           box-shadow 0.25s ease,
           background 0.25s ease;
         overflow: hidden;
+        -webkit-tap-highlight-color: transparent;
       }
 
       .door::before {
@@ -318,6 +320,7 @@
         inset: 0;
         background: rgba(4, 8, 18, 0.84);
         backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
         display: none;
         justify-content: center;
         align-items: center;
@@ -783,10 +786,10 @@
       const unlockToggleBtn = document.getElementById("unlockToggle");
       const resetDoorsBtn = document.getElementById("resetDoorsBtn");
 
-      localStorage.removeItem("hp_advent_opened");
-
       let previewUnlockAll = false;
-      let openedDoors = [];
+      let openedDoors = JSON.parse(
+        localStorage.getItem("hp_advent_opened") || "[]",
+      );
 
       function isDoorUnlocked(day) {
         if (previewUnlockAll) return true;
@@ -839,6 +842,7 @@
 
         if (!openedDoors.includes(item.day)) {
           openedDoors.push(item.day);
+          localStorage.setItem("hp_advent_opened", JSON.stringify(openedDoors));
           renderCalendar();
         }
       }
