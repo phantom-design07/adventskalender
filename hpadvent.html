@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Harry Potter Adventskalender</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Lora:ital,wght@0,400;0,600;1,400&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-dark: #050914;
+        --card-bg: #0e1a40;
+        --bronze: #cd7f32;
+        --bronze-light: #e6b88a;
+        --bronze-dark: #7a4b1e;
+        --parchment: #f4ebd9;
+        --text-dark: #161d2e;
+        --accent-blue: #222f5b;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        background:
+          radial-gradient(
+            circle at 18% 72%,
+            rgba(255, 175, 75, 0.16) 0%,
+            transparent 32%
+          ),
+          radial-gradient(
+            circle at 50% 25%,
+            #172b61 0%,
+            #091229 52%,
+            var(--bg-dark) 100%
+          );
+        color: var(--bronze-light);
+        font-family: "Lora", serif;
+        min-height: 100vh;
+        padding: 1.8rem 1rem 6.5rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        position: relative;
+        overflow-x: hidden;
+      }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image:
+          radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0),
+          linear-gradient(to bottom, rgba(5, 9, 20, 0.2), rgba(5, 9, 20, 0.75));
+        background-size:
+          24px 24px,
+          100% 100%;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      #dustCanvas {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      header,
+      .calendar-grid {
+        position: relative;
+        z-index: 3;
+      }
+
+      header {
+        text-align: center;
+        margin-bottom: 1.8rem;
+        max-width: 720px;
+      }
+
+      h1 {
+        font-family: "Cinzel", serif;
+        font-size: clamp(2rem, 4.5vw, 3.1rem);
+        color: var(--bronze);
+        text-shadow:
+          0 3px 6px rgba(0, 0, 0, 0.9),
+          0 0 25px rgba(205, 127, 50, 0.6);
+        letter-spacing: 2px;
+        margin-bottom: 0.35rem;
+      }
+
+      p.subtitle {
+        font-style: italic;
+        color: #c2d0eb;
+        font-size: 1.05rem;
+        text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+      }
+
+      .controls {
+        margin-top: 0.9rem;
+        display: flex;
+        gap: 0.6rem;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+
+      .toggle-btn {
+        background: rgba(8, 15, 34, 0.82);
+        border: 1px solid var(--bronze);
+        color: var(--bronze-light);
+        padding: 0.42rem 1.05rem;
+        font-family: "Cinzel", serif;
+        font-size: 0.82rem;
+        cursor: pointer;
+        border-radius: 4px;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+        transition: all 0.25s ease;
+      }
+
+      .toggle-btn:hover {
+        background: var(--bronze);
+        color: var(--bg-dark);
+      }
+
+      .calendar-grid {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 1.05rem;
+        width: 100%;
+        max-width: 920px;
+      }
+
+      @media (max-width: 860px) {
+        .calendar-grid {
+          grid-template-columns: repeat(4, 1fr);
+        }
+      }
+
+      @media (max-width: 540px) {
+        .calendar-grid {
+          grid-template-columns: repeat(3, 1fr);
+          gap: 0.75rem;
+        }
+        .desk-scene {
+          display: none;
+        }
+      }
+
+      .door {
+        aspect-ratio: 1 / 1;
+        background: linear-gradient(
+          145deg,
+          rgba(19, 36, 84, 0.94),
+          rgba(8, 16, 40, 0.96)
+        );
+        border: 2px solid var(--bronze);
+        border-radius: 7px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        cursor: pointer;
+        position: relative;
+        box-shadow:
+          0 12px 24px rgba(0, 0, 0, 0.75),
+          inset 0 0 14px rgba(205, 127, 50, 0.18);
+        transition:
+          transform 0.25s ease,
+          box-shadow 0.25s ease,
+          background 0.25s ease;
+        overflow: hidden;
+      }
+
+      .door::before {
+        content: "";
+        position: absolute;
+        inset: 5px;
+        border: 1px solid rgba(205, 127, 50, 0.35);
+        border-radius: 3px;
+        pointer-events: none;
+      }
+
+      .door:hover:not(.locked) {
+        transform: translateY(-4px) scale(1.03);
+        background: linear-gradient(145deg, #1b3375, #0e1a40);
+        box-shadow:
+          0 15px 30px rgba(0, 0, 0, 0.85),
+          0 0 18px rgba(205, 127, 50, 0.45);
+      }
+
+      .door-number {
+        font-family: "Cinzel", serif;
+        font-size: clamp(1.7rem, 2.8vw, 2.3rem);
+        font-weight: 800;
+        color: var(--bronze);
+        text-shadow: 0 2px 5px rgba(0, 0, 0, 0.7);
+      }
+
+      .door.opened {
+        background: radial-gradient(circle, #fcf6e8 0%, #e4d1ad 100%);
+        border-color: var(--bronze);
+        box-shadow:
+          inset 0 0 18px rgba(122, 75, 30, 0.38),
+          0 10px 20px rgba(0, 0, 0, 0.7);
+      }
+
+      .door.opened::before {
+        border-color: rgba(122, 75, 30, 0.35);
+      }
+
+      .door.opened .door-number {
+        color: var(--text-dark);
+        font-size: clamp(1.4rem, 2.3vw, 1.85rem);
+        text-shadow: none;
+      }
+
+      .door-icon {
+        font-size: 1.1rem;
+        margin-bottom: 1px;
+      }
+
+      .door.opened::after {
+        content: "Geöffnet";
+        font-family: "Lora", serif;
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: #4a351c;
+        margin-top: 2px;
+      }
+
+      .door.locked {
+        opacity: 0.62;
+        cursor: not-allowed;
+        border-color: #485b82;
+      }
+
+      .door.locked .door-number {
+        color: #7c90b8;
+      }
+
+      .desk-scene {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: 115px;
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      .desk-wood {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: 58px;
+        background: linear-gradient(
+          to bottom,
+          #3b2010 0%,
+          #261308 35%,
+          #140904 100%
+        );
+        border-top: 2px solid #59331b;
+        box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.85);
+      }
+
+      .desk-props-svg {
+        position: absolute;
+        bottom: 6px;
+        left: 0;
+        width: 100%;
+        height: 150px;
+      }
+
+      .candle-flame {
+        transform-origin: 185px 46px;
+        animation: flicker 2.4s infinite alternate ease-in-out;
+      }
+
+      .candle-glow {
+        animation: glowPulse 2.4s infinite alternate ease-in-out;
+      }
+
+      @keyframes flicker {
+        0% {
+          transform: scale(1) rotate(-1deg);
+        }
+        35% {
+          transform: scale(1.06, 0.96) rotate(1.5deg);
+        }
+        70% {
+          transform: scale(0.97, 1.05) rotate(-1.5deg);
+        }
+        100% {
+          transform: scale(1.04) rotate(1deg);
+        }
+      }
+
+      @keyframes glowPulse {
+        0% {
+          opacity: 0.55;
+        }
+        50% {
+          opacity: 0.78;
+        }
+        100% {
+          opacity: 0.62;
+        }
+      }
+
+      .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(4, 8, 18, 0.84);
+        backdrop-filter: blur(4px);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        padding: 1rem;
+        z-index: 1000;
+        animation: fadeIn 0.25s ease;
+      }
+
+      .modal-overlay.active {
+        display: flex;
+      }
+
+      .parchment {
+        background: radial-gradient(circle, #fcf8f0 0%, var(--parchment) 100%);
+        color: var(--text-dark);
+        max-width: 540px;
+        width: 100%;
+        padding: 2.4rem 2.1rem;
+        border-radius: 6px;
+        border: 4px double var(--bronze);
+        box-shadow:
+          0 20px 55px rgba(0, 0, 0, 0.9),
+          inset 0 0 35px rgba(139, 90, 43, 0.25);
+        position: relative;
+        text-align: center;
+      }
+
+      .close-btn {
+        position: absolute;
+        top: 10px;
+        right: 15px;
+        background: none;
+        border: none;
+        font-size: 1.8rem;
+        color: var(--accent-blue);
+        cursor: pointer;
+        font-weight: bold;
+      }
+
+      .modal-day {
+        font-family: "Cinzel", serif;
+        font-size: 1.05rem;
+        font-weight: 600;
+        letter-spacing: 1.5px;
+        color: #8c5219;
+        margin-bottom: 0.25rem;
+      }
+
+      .modal-character {
+        font-family: "Cinzel", serif;
+        font-size: 1.85rem;
+        font-weight: 800;
+        color: var(--accent-blue);
+        margin-bottom: 1.1rem;
+        border-bottom: 1px solid rgba(34, 47, 91, 0.25);
+        padding-bottom: 0.75rem;
+      }
+
+      .quote-box {
+        font-style: italic;
+        font-size: 1.12rem;
+        line-height: 1.6;
+        margin-bottom: 1.4rem;
+      }
+
+      .spell-box {
+        background: rgba(34, 47, 91, 0.08);
+        border: 1px solid rgba(34, 47, 91, 0.2);
+        border-left: 4px solid var(--accent-blue);
+        padding: 1rem 1.1rem;
+        text-align: left;
+        border-radius: 4px;
+      }
+
+      .spell-name {
+        font-family: "Cinzel", serif;
+        font-weight: 800;
+        font-size: 1.15rem;
+        color: var(--accent-blue);
+        margin-bottom: 0.3rem;
+      }
+
+      .spell-desc {
+        font-size: 0.96rem;
+        line-height: 1.5;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: scale(0.96);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="dustCanvas"></canvas>
+
+    <header>
+      <h1>Hogwarts Adventskalender</h1>
+      <p class="subtitle">24 Tage voller Magie, Weisheiten & Zaubersprüche</p>
+      <div class="controls">
+        <button class="toggle-btn" id="unlockToggle">
+          Vorschau-Modus: Alle Türchen freischalten
+        </button>
+        <button class="toggle-btn" id="resetDoorsBtn">
+          Alle Türchen schließen
+        </button>
+      </div>
+    </header>
+
+    <main class="calendar-grid" id="calendar"></main>
+
+    <div class="desk-scene" aria-hidden="true">
+      <div class="desk-wood"></div>
+      <svg
+        class="desk-props-svg"
+        viewBox="0 0 1440 150"
+        preserveAspectRatio="xMidYMax slice"
+      >
+        <defs>
+          <radialGradient id="candleLight" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffd27d" stop-opacity="0.85" />
+            <stop offset="45%" stop-color="#ff9933" stop-opacity="0.25" />
+            <stop offset="100%" stop-color="#ff9933" stop-opacity="0" />
+          </radialGradient>
+          <linearGradient id="brass" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#7a4b1e" />
+            <stop offset="50%" stop-color="#e6b88a" />
+            <stop offset="100%" stop-color="#613812" />
+          </linearGradient>
+        </defs>
+
+        <circle
+          class="candle-glow"
+          cx="185"
+          cy="45"
+          r="95"
+          fill="url(#candleLight)"
+        />
+
+        <g>
+          <ellipse cx="185" cy="134" rx="34" ry="8" fill="url(#brass)" />
+          <path
+            d="M152 132 C136 132, 134 114, 148 114 C156 114, 156 126, 152 128"
+            fill="none"
+            stroke="url(#brass)"
+            stroke-width="4"
+          />
+          <rect x="180" y="96" width="10" height="36" fill="url(#brass)" />
+          <ellipse cx="185" cy="96" rx="16" ry="4" fill="url(#brass)" />
+          <rect x="178" y="54" width="14" height="42" rx="2" fill="#f5ebd6" />
+          <path
+            class="candle-flame"
+            d="M185 32 C191 42, 191 50, 185 52 C179 50, 179 42, 185 32 Z"
+            fill="#ffcf6e"
+          />
+          <rect
+            x="242"
+            y="114"
+            width="22"
+            height="22"
+            rx="4"
+            fill="#101829"
+            stroke="#3b4d70"
+          />
+          <rect x="246" y="109" width="14" height="5" fill="#7a4b1e" />
+          <path
+            d="M253 112 C262 82, 282 54, 304 38 C295 62, 282 88, 256 114 Z"
+            fill="#d9cbb8"
+          />
+        </g>
+
+        <g transform="translate(1110, 88)">
+          <rect
+            x="0"
+            y="26"
+            width="195"
+            height="22"
+            rx="3"
+            fill="#4a1c16"
+            stroke="#290d09"
+          />
+          <rect x="6" y="29" width="183" height="16" fill="#e8dcc5" />
+          <rect
+            x="12"
+            y="4"
+            width="175"
+            height="22"
+            rx="3"
+            fill="#162854"
+            stroke="#cd7f32"
+            stroke-width="1.5"
+          />
+          <text
+            x="99"
+            y="19"
+            text-anchor="middle"
+            fill="#e6b88a"
+            font-family="Cinzel, serif"
+            font-size="9.5"
+            font-weight="600"
+          >
+            Hogwarts: A History
+          </text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="modal-overlay" id="modal">
+      <div class="parchment">
+        <button class="close-btn" id="closeModal" aria-label="Schließen">
+          &times;
+        </button>
+        <div class="modal-day" id="mDay">1. Dezember</div>
+        <h2 class="modal-character" id="mChar">Charakter</h2>
+        <p class="quote-box" id="mQuote">„Zitat“</p>
+        <div class="spell-box">
+          <div class="spell-name" id="mSpell">Zauberspruch</div>
+          <p class="spell-desc" id="mDesc">Wirkung des Zauberspruchs</p>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const adventData = [
+        {
+          day: 1,
+          icon: "🪶",
+          character: "Hermine Granger",
+          quote: "„Es heißt Levi-O-sa, nicht Levio-SA!“",
+          spell: "Wingardium Leviosa",
+          effect: "Lässt Gegenstände schweben und durch die Luft gleiten.",
+        },
+        {
+          day: 2,
+          icon: "🎄",
+          character: "Albus Dumbledore",
+          quote:
+            "„Es sind nicht unsere Fähigkeiten, die zeigen, wer wir sind, sondern unsere Entscheidungen.“",
+          spell: "Nox",
+          effect:
+            "Löscht das Licht an der Zauberstabspitze – und beendet die Reise durch die Dunkelheit.",
+        },
+        {
+          day: 3,
+          icon: "⚡",
+          character: "Harry Potter",
+          quote:
+            "„Ich gehe nicht auf die Suche nach Ärger. Ärger findet normalerweise mich.“",
+          spell: "Expelliarmus",
+          effect:
+            "Entwaffnet den Gegner und schleudert dessen Zauberstab aus der Hand.",
+        },
+        {
+          day: 4,
+          icon: "🕷️",
+          character: "Ron Weasley",
+          quote:
+            "„Warum ausgerechnet Spinnen? Warum konnte es nicht heißen: ‚Folgt den Schmetterlingen‘?“",
+          spell: "Arania Exumai",
+          effect: "Schleudert Spinnen mit einem grellen Lichtblitz zurück.",
+        },
+        {
+          day: 5,
+          icon: "🔥",
+          character: "Rubeus Hagrid",
+          quote:
+            "„Was kommen muss, wird kommen, und wir werden uns ihm stellen, wenn es da ist.“",
+          spell: "Incendio",
+          effect:
+            "Erzeugt Flammen aus der Spitze des Zauberstabs, um Feuer zu entfachen.",
+        },
+        {
+          day: 6,
+          icon: "🦌",
+          character: "Sirius Black",
+          quote:
+            "„Die Welt ist nicht in gute Menschen und Todesser unterteilt. Wir alle haben sowohl Licht als auch Dunkelheit in uns.“",
+          spell: "Expecto Patronum",
+          effect:
+            "Beschwört einen silbernen Patronus herauf, der Dementoren vertreibt.",
+        },
+        {
+          day: 7,
+          icon: "🧪",
+          character: "Severus Snape",
+          quote: "„Nach all dieser Zeit?“ – „Immer.“",
+          spell: "Sectumsempra",
+          effect:
+            "Ein dunkler Fluch, der tiefe Schnittwunden verursacht, als wäre das Ziel von einem unsichtbaren Schwert getroffen worden.",
+        },
+        {
+          day: 8,
+          icon: "🦅",
+          character: "Luna Lovegood",
+          quote:
+            "„Dinge, die wir verlieren, finden am Ende immer einen Weg zu uns zurück. Wenn auch nicht immer so, wie wir es erwarten.“",
+          spell: "Rictusempra",
+          effect: "Der Kitzelfluch – bringt das Ziel vor Lachen zu Fall.",
+        },
+        {
+          day: 9,
+          icon: "🌕",
+          character: "Remus Lupin",
+          quote:
+            "„Was du am meisten fürchtest, ist die Furcht selbst. Sehr weise.“",
+          spell: "Riddikulus",
+          effect:
+            "Verwandelt einen Irrwicht in etwas Lächerliches und nimmt ihm dadurch seine Macht.",
+        },
+        {
+          day: 10,
+          icon: "🏰",
+          character: "Minerva McGonagall",
+          quote:
+            "„Ich wollte diesen Zauberspruch schon immer einmal anwenden!“",
+          spell: "Piertotum Locomotor",
+          effect:
+            "Erweckt Statuen und Ritterrüstungen zum Leben, damit sie Befehle ausführen.",
+        },
+        {
+          day: 11,
+          icon: "🗝️",
+          character: "Dobby",
+          quote: "„Dobby hat keinen Herrn! Dobby ist ein freier Elf!“",
+          spell: "Alohomora",
+          effect:
+            "Öffnet verschlossene Türen, Fenster und Truhen, sofern sie nicht magisch versiegelt sind.",
+        },
+        {
+          day: 12,
+          icon: "🗡️",
+          character: "Neville Longbottom",
+          quote:
+            "„Es gehört viel Tapferkeit dazu, seinen Feinden entgegenzutreten, aber genauso viel, seinen Freunden entgegenzutreten.“",
+          spell: "Petrificus Totalus",
+          effect:
+            "Die Ganzkörperklammer – lähmt den gesamten Körper des Getroffenen.",
+        },
+        {
+          day: 13,
+          icon: "🏠",
+          character: "Harry Potter",
+          quote: "„Ich kann nicht. Hogwarts ist mein Zuhause.“",
+          spell: "Aguamenti",
+          effect:
+            "Erzeugt einen sauberen Wasserstrahl aus der Spitze des Zauberstabs.",
+        },
+        {
+          day: 14,
+          icon: "🐍",
+          character: "Draco Malfoy",
+          quote: "„Mein Vater wird davon hören!“",
+          spell: "Serpensortia",
+          effect:
+            "Beschwört eine Schlange aus der Spitze des Zauberstabs herauf.",
+        },
+        {
+          day: 15,
+          icon: "💀",
+          character: "Fred & George Weasley",
+          quote: "„Ich schwöre feierlich, dass ich ein Tunichtgut bin.“",
+          spell: "Crucio",
+          effect:
+            "Einer der drei Unverzeihlichen Flüche – fügt dem Opfer unerträgliche Schmerzen zu.",
+        },
+        {
+          day: 16,
+          icon: "💥",
+          character: "Ginny Weasley",
+          quote: "„Alles ist möglich, wenn man nur genug Nerven hat.“",
+          spell: "Reducto",
+          effect:
+            "Sprengt feste Objekte in Einzelteile oder pulverisiert Hindernisse.",
+        },
+        {
+          day: 17,
+          icon: "🛡️",
+          character: "Rubeus Hagrid",
+          quote: "„Ich bin, was ich bin, und ich schäme mich nicht.“",
+          spell: "Protego",
+          effect:
+            "Erschafft einen unsichtbaren magischen Schild, der Flüche und Zauber abwehrt.",
+        },
+        {
+          day: 18,
+          icon: "🦆",
+          character: "Arthur Weasley",
+          quote:
+            "„Sag mir doch, was genau ist eigentlich die Funktion einer Quietscheente?“",
+          spell: "Reparo",
+          effect:
+            "Repariert zerbrochene Gegenstände augenblicklich und setzt sie wieder zusammen.",
+        },
+        {
+          day: 19,
+          icon: "👁️",
+          character: "Albus Dumbledore",
+          quote:
+            "„Vor uns liegen dunkle, schwere Zeiten, Harry. Schon bald müssen wir uns entscheiden zwischen dem richtigen Weg und dem leichten.“",
+          spell: "Imperio",
+          effect:
+            "Einer der drei Unverzeihlichen Flüche – unterwirft das Opfer vollständig dem Willen des Zaubernden.",
+        },
+        {
+          day: 20,
+          icon: "🫧",
+          character: "Albus Dumbledore",
+          quote:
+            "„Es ist nicht gut, wenn wir unseren Träumen nachhängen und vergessen zu leben.“",
+          spell: "Scourgify",
+          effect:
+            "Ein Reinigungszauber, der Schmutz, Staub oder Flecken entfernt.",
+        },
+        {
+          day: 21,
+          icon: "🏆",
+          character: "Sirius Black",
+          quote: "„Diejenigen, die uns lieben, verlassen uns nie wirklich.“",
+          spell: "Accio",
+          effect:
+            "Der Aufrufezauber – zieht entfernte Gegenstände direkt zum Zaubernden.",
+        },
+        {
+          day: 22,
+          icon: "🧳",
+          character: "Newt Scamander",
+          quote: "„Sich Sorgen zu machen bedeutet, zweimal zu leiden.“",
+          spell: "Obliviate",
+          effect:
+            "Der Vergessenszauber – löscht oder verändert gezielt Erinnerungen.",
+        },
+        {
+          day: 23,
+          icon: "🐍",
+          character: "Lord Voldemort",
+          quote:
+            "„Es gibt nicht Gut und Böse, es gibt nur Macht und jene, die zu schwach sind, nach ihr zu streben.“",
+          spell: "Avada Kedavra",
+          effect:
+            "Der Todesfluch – tötet das Ziel augenblicklich ohne sichtbare Spuren.",
+        },
+        {
+          day: 24,
+          icon: "🪄",
+          character: "Albus Dumbledore",
+          quote:
+            "„Man findet das Glück selbst in den dunkelsten Zeiten, wenn man nur daran denkt, ein Licht anzuzünden.“",
+          spell: "Lumos",
+          effect:
+            "Entzündet an der Spitze des Zauberstabs ein helles Licht, um Dunkelheit zu erhellen.",
+        },
+      ];
+
+      const calendarEl = document.getElementById("calendar");
+      const modal = document.getElementById("modal");
+      const closeModalBtn = document.getElementById("closeModal");
+      const unlockToggleBtn = document.getElementById("unlockToggle");
+      const resetDoorsBtn = document.getElementById("resetDoorsBtn");
+
+      localStorage.removeItem("hp_advent_opened");
+
+      let previewUnlockAll = false;
+      let openedDoors = [];
+
+      function isDoorUnlocked(day) {
+        if (previewUnlockAll) return true;
+        const now = new Date();
+        const isDecember = now.getMonth() === 11;
+        return isDecember && now.getDate() >= day;
+      }
+
+      function renderCalendar() {
+        calendarEl.innerHTML = "";
+        adventData.forEach((item) => {
+          const door = document.createElement("div");
+          door.className = "door";
+          const unlocked = isDoorUnlocked(item.day);
+          const isOpened = openedDoors.includes(item.day);
+
+          if (!unlocked) door.classList.add("locked");
+          if (isOpened) {
+            door.classList.add("opened");
+            door.innerHTML = `
+              <span class="door-icon">${item.icon}</span>
+              <span class="door-number">${item.day}</span>
+            `;
+          } else {
+            door.innerHTML = `<span class="door-number">${item.day}</span>`;
+          }
+
+          door.addEventListener("click", () => {
+            if (!unlocked) {
+              alert(
+                `Geduld, junger Zauberer! Türchen ${item.day} öffnet sich erst am ${item.day}. Dezember.`,
+              );
+              return;
+            }
+            openDoor(item);
+          });
+
+          calendarEl.appendChild(door);
+        });
+      }
+
+      function openDoor(item) {
+        document.getElementById("mDay").textContent = `${item.day}. Dezember`;
+        document.getElementById("mChar").textContent = item.character;
+        document.getElementById("mQuote").textContent = item.quote;
+        document.getElementById("mSpell").textContent = item.spell;
+        document.getElementById("mDesc").textContent = item.effect;
+
+        modal.classList.add("active");
+
+        if (!openedDoors.includes(item.day)) {
+          openedDoors.push(item.day);
+          renderCalendar();
+        }
+      }
+
+      closeModalBtn.addEventListener("click", () =>
+        modal.classList.remove("active"),
+      );
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) modal.classList.remove("active");
+      });
+
+      unlockToggleBtn.addEventListener("click", () => {
+        previewUnlockAll = !previewUnlockAll;
+        unlockToggleBtn.textContent = previewUnlockAll
+          ? "Vorschau-Modus: Datumssperre aktivieren"
+          : "Vorschau-Modus: Alle Türchen freischalten";
+        renderCalendar();
+      });
+
+      resetDoorsBtn.addEventListener("click", () => {
+        openedDoors = [];
+        localStorage.removeItem("hp_advent_opened");
+        renderCalendar();
+      });
+
+      renderCalendar();
+
+      const canvas = document.getElementById("dustCanvas");
+      const ctx = canvas.getContext("2d");
+      let particles = [];
+
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+
+      for (let i = 0; i < 45; i++) {
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 1.8 + 0.5,
+          dx: (Math.random() - 0.5) * 0.25,
+          dy: -Math.random() * 0.35 - 0.1,
+          alpha: Math.random() * 0.6 + 0.2,
+        });
+      }
+
+      function animateDust() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach((p) => {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(235, 190, 120, ${p.alpha})`;
+          ctx.fill();
+
+          p.x += p.dx;
+          p.y += p.dy;
+
+          if (p.y < 0) p.y = canvas.height;
+          if (p.x < 0) p.x = canvas.width;
+          if (p.x > canvas.width) p.x = 0;
+        });
+        requestAnimationFrame(animateDust);
+      }
+      animateDust();
+    </script>
+  </body>
+</html>
